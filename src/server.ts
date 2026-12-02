@@ -22,6 +22,11 @@ export function createRequestHandler({
   transformHtml,
 }: RequestHandlerOptions = {}) {
   return async (req: Request, res: Response, next: NextFunction) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      next();
+      return;
+    }
+
     /**
      * you can configure your store (etc: redux store) with preloadedState here.
      * or you can pass other objects you want as preloadedState for other usages.

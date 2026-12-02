@@ -81,7 +81,7 @@ you can see in `http://localhost:3000`. Set the `PORT` environment variable to u
 
 `node build/server/index.js`
 
-the production server runs with `NODE_ENV=production` unless `NODE_ENV` is already set. Install the `dependencies` (not `devDependencies`) next to the `build` folder when deploying, for example with `yarn install --production`.
+the production server runs with `NODE_ENV=production` unless `NODE_ENV` is already set. Install the `dependencies` (not `devDependencies`) next to the `build` folder when deploying, for example with `yarn install --production --ignore-scripts`.
 
 note: Suggest using [`pm2`](http://pm2.keymetrics.io/)
 
