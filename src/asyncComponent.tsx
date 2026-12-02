@@ -1,9 +1,11 @@
-import React from 'react';
-import loadable from '@loadable/component';
+import { Component } from 'react';
+import type { InitialDataContext, PageComponent, PageProps } from './types';
 
 // This make debugging easier. Components will show as SSR(MyComponent) in
 // react-dev-tools.
-function getDisplayName(WrappedComponent) {
+function getDisplayName(
+  WrappedComponent: { displayName?: string; name?: string } | null
+) {
   return (
     (WrappedComponent &&
       (WrappedComponent.displayName || WrappedComponent.name)) ||
@@ -11,34 +13,61 @@ function getDisplayName(WrappedComponent) {
   );
 }
 
-const AsyncComponentLoadable = loadable((props) => props.loader());
+interface AsyncComponentState {
+  data: unknown;
+  isLoading: boolean;
+  Component: PageComponent | null;
+}
 
-export default function asyncComponent(loader) {
-  let Component = null;
+/**
+ * Code-split a route component with a dynamic `import()`.
+ *
+ * The module is loaded before rendering (by the server before `renderToString`
+ * and by the client before `hydrate`), so split routes are server rendered and
+ * hydrate without a loading flash.
+ *
+ * @param loader `() => import('./screens/Page')`
+ * @param moduleId source module id of the page, injected automatically during
+ * SSR by the `async-component-module-id` Vite plugin so the server can preload
+ * the route chunk. You don't need to pass it yourself.
+ */
+export default function asyncComponent(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  loader: () => Promise<{ default: PageComponent<any> }>,
+  moduleId?: string
+): PageComponent {
+  let LoadedComponent: PageComponent | null = null;
 
-  class SSR extends React.Component {
+  class SSR extends Component<PageProps, AsyncComponentState> {
+    static displayName = `asyncComponent SSR(${getDisplayName(null)})`;
+
+    static moduleId = moduleId;
+
     static async load() {
-      const res = await AsyncComponentLoadable.load({ loader });
-      Component = res.default || res;
+      const res = await loader();
+      LoadedComponent = res.default;
+      SSR.displayName = `asyncComponent SSR(${getDisplayName(
+        LoadedComponent
+      )})`;
     }
 
-    static getInitialData(ctx) {
+    static getInitialData(ctx: InitialDataContext) {
       // Need to call the wrapped components getInitialData if it exists
-      if (!Component) {
+      if (!LoadedComponent) {
         return Promise.resolve(null);
       }
 
-      return Component.getInitialData
-        ? Component.getInitialData(ctx)
+      return LoadedComponent.getInitialData
+        ? LoadedComponent.getInitialData(ctx)
         : Promise.resolve(null);
     }
 
-    constructor(props) {
+    constructor(props: PageProps) {
       super(props);
       this.state = {
         data: props.initialData,
         isLoading: !props.initialData,
-        Component,
+        Component: LoadedComponent,
       };
     }
 
@@ -58,9 +87,9 @@ export default function asyncComponent(loader) {
       const { Component: ComponentState } = this.state;
       // Only update state if we don't already have a reference to the
       // component, this prevent unnecessary renders.
-      if (ComponentState !== Component) {
+      if (ComponentState !== LoadedComponent) {
         this.setState({
-          Component,
+          Component: LoadedComponent,
         });
       }
 
@@ -122,6 +151,5 @@ export default function asyncComponent(loader) {
     }
   }
 
-  SSR.displayName = `asyncComponent SSR(${getDisplayName(Component)})`;
   return SSR;
 }

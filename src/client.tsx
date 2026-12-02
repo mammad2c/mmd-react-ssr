@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { hydrate } from 'react-dom';
 import { BrowserRouter, matchPath } from 'react-router-dom';
-import { loadableReady } from '@loadable/component';
 import App from './App';
 import routes from './routes';
 import withSSR from './withSSR';
+import type { AppRoute, PageComponent } from './types';
 
 /**
  * you can now get INITIAL_STATE from server here.
@@ -12,17 +12,17 @@ import withSSR from './withSSR';
  */
 const initialData = window.INITIAL_DATA;
 
-if (process.env.NODE_ENV === 'production') {
+if (import.meta.env.PROD) {
   delete window.INITIAL_STATE;
   delete window.INITIAL_DATA;
 }
 
-const isAsyncComponent = (component) => !!component.load;
+const isAsyncComponent = (component: PageComponent) => !!component.load;
 
 /**
  * wrap all routes need to get data from server
  */
-const wrappedRoutes = routes.map((item) =>
+const wrappedRoutes: AppRoute[] = routes.map((item) =>
   isAsyncComponent(item.component)
     ? item
     : {
@@ -33,11 +33,15 @@ const wrappedRoutes = routes.map((item) =>
       }
 );
 
+/**
+ * load the code-split route modules matching the current url before hydrating,
+ * so the client renders the same markup the server did.
+ */
 async function allReady() {
   await Promise.all(
     wrappedRoutes.map((route) => {
       const match = matchPath(window.location.pathname, route);
-      if (match && route && route.component && route.component.load) {
+      if (match && route.component.load) {
         return route.component.load();
       }
       return undefined;
@@ -65,12 +69,6 @@ function Client() {
   );
 }
 
-loadableReady(() => {
-  allReady().then(() => {
-    hydrate(<Client />, document.getElementById('app'));
-  });
+allReady().then(() => {
+  hydrate(<Client />, document.getElementById('app'));
 });
-
-if (module.hot) {
-  module.hot.accept();
-}

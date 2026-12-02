@@ -3,46 +3,53 @@
  */
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
+import type { StaticRouterContext } from 'react-router';
 import { Helmet } from 'react-helmet';
-import { ChunkExtractor } from '@loadable/server';
-import path from 'path';
 import serialize from 'serialize-javascript';
+import type { Request } from 'express';
 import App from './App';
 import routes from './routes';
+import type { AssetTags } from './assets';
+
+export type RenderResult =
+  | { redirect: string }
+  | { status: number; html: string };
 
 /**
- * @param {object} data initial data resolved by getInitialData in components
- * @param {ExpressRequest} req Express js request object
- * @param {ExpressResponse} res ExpressJs response object
- * @param {object} preloadedState preloaded state or other configuration, example usage: redux
+ * @param data initial data resolved by getInitialData in components
+ * @param req Express js request object
+ * @param assets script and style tags of the client bundle
+ * @param preloadedState preloaded state or other configuration, example usage: redux
  */
-const render = (data, req, res, preloadedState = {}) => {
-  const extractor = new ChunkExtractor({
-    statsFile: path.resolve('./build/assets.json'),
-  });
+const render = (
+  data: unknown[],
+  req: Request,
+  assets: AssetTags,
+  preloadedState: unknown = {}
+): RenderResult => {
+  const context: StaticRouterContext = {};
 
-  const context = {};
-
-  const jsx = extractor.collectChunks(
+  const html = renderToString(
     <StaticRouter location={req.url} context={context}>
       <App routes={routes} initialData={data} />
     </StaticRouter>
   );
 
-  const html = renderToString(jsx);
-
   if (context.url) {
-    res.redirect(context.url);
-  } else {
-    const helmet = Helmet.renderStatic();
+    return { redirect: context.url };
+  }
 
-    /**
-     * if you configured store, such as redux, replace INITIAL_STATE value by: 
-     * ${serialize(store.getState(), {
-              isJSON: true
-        })}
-     */
-    res.status(context.statusCode || 200).send(`
+  const helmet = Helmet.renderStatic();
+
+  /**
+   * if you configured store, such as redux, replace INITIAL_STATE value by: 
+   * ${serialize(store.getState(), {
+            isJSON: true
+      })}
+   */
+  return {
+    status: context.statusCode || 200,
+    html: `
           <!DOCTYPE html>
           <html ${helmet.htmlAttributes.toString()}>
             <head>
@@ -52,8 +59,7 @@ const render = (data, req, res, preloadedState = {}) => {
               ${helmet.title.toString()}
               ${helmet.meta.toString()}
               ${helmet.link.toString()}
-              ${extractor.getLinkTags()}
-              ${extractor.getStyleTags()}
+              ${assets.head}
             </head>
             <body ${helmet.bodyAttributes.toString()}>
               <div id="app">${html}</div>
@@ -67,10 +73,10 @@ const render = (data, req, res, preloadedState = {}) => {
                   isJSON: true,
                 })};
               </script>
-              ${extractor.getScriptTags()}
+              ${assets.body}
             </body>
-          </html>`);
-  }
+          </html>`,
+  };
 };
 
 export default render;

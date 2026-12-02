@@ -1,11 +1,12 @@
 import asyncComponent from './asyncComponent';
+import type { AppRoute } from './types';
 
 // route components
 import Home from './screens/Home';
 import About from './screens/About';
 import NotFound from './components/NotFound';
 
-export default [
+const routes: AppRoute[] = [
   {
     path: '/',
     exact: true,
@@ -26,3 +27,5 @@ export default [
     component: NotFound,
   },
 ];
+
+export default routes;

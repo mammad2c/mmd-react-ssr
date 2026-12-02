@@ -1,23 +1,36 @@
-import React from 'react';
+import { Component } from 'react';
+import type { InitialDataContext, PageComponent, PageProps } from './types';
 
 // This make debugging easier. Components will show as SSR(MyComponent) in
 // react-dev-tools.
-function getDisplayName(WrappedComponent) {
+function getDisplayName(WrappedComponent: {
+  displayName?: string;
+  name?: string;
+}) {
   return WrappedComponent.displayName || WrappedComponent.name || 'Component';
+}
+
+interface WithSSRState {
+  data: unknown;
+  isLoading: boolean;
 }
 
 // This is a Higher Order Component that abstracts duplicated data fetching
 // on the server and client.
-export default function withSSR(Page) {
-  class SSR extends React.Component {
-    static getInitialData(ctx) {
+export default function withSSR<Data>(
+  Page: PageComponent<Data>
+): PageComponent<Data> {
+  class SSR extends Component<PageProps<Data>, WithSSRState> {
+    static displayName = `withSSR(${getDisplayName(Page)})`;
+
+    static getInitialData(ctx: InitialDataContext) {
       // Need to call the wrapped components getInitialData if it exists
       return Page.getInitialData
         ? Page.getInitialData(ctx)
         : Promise.resolve(null);
     }
 
-    constructor(props) {
+    constructor(props: PageProps<Data>) {
       super(props);
       this.state = {
         data: props.initialData,
@@ -81,12 +94,12 @@ export default function withSSR(Page) {
           {...rest}
           reFetch={this.fetchData}
           isLoading={isLoading}
-          initialData={data}
+          // on a failed fetch `data` is `{ error }`, as before the TS migration
+          initialData={data as Data | null}
         />
       );
     }
   }
 
-  SSR.displayName = `withSSR(${getDisplayName(Page)})`;
   return SSR;
 }

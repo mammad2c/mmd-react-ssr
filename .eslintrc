@@ -1,40 +1,83 @@
 {
+  "root": true,
   "env": {
     "browser": true,
-    "es6": true,
-    "node": true,
-    "jest": true
+    "es2022": true,
+    "node": true
   },
   "extends": [
     "eslint:recommended",
     "plugin:react/recommended",
     "airbnb",
+    "plugin:@typescript-eslint/recommended",
     "prettier"
   ],
-  "globals": {
-    "Atomics": "readonly",
-    "SharedArrayBuffer": "readonly"
-  },
-  "parser": "babel-eslint",
+  "parser": "@typescript-eslint/parser",
   "parserOptions": {
     "ecmaFeatures": {
       "jsx": true
     },
-    "ecmaVersion": 2018,
+    "ecmaVersion": "latest",
     "sourceType": "module"
   },
-  "plugins": ["react", "prettier"],
+  "plugins": ["react", "@typescript-eslint", "prettier"],
+  "settings": {
+    "react": {
+      "version": "detect"
+    },
+    "import/resolver": {
+      "node": {
+        "extensions": [".js", ".jsx", ".ts", ".tsx"]
+      }
+    }
+  },
   "rules": {
     "prettier/prettier": ["error"],
     "react/prop-types": "off",
-    "no-unused-vars": "warn",
+    "react/require-default-props": "off",
+    "react/static-property-placement": ["error", "static public field"],
+    "react/function-component-definition": "off",
     "react/jsx-curly-newline": "off",
     "react/jsx-props-no-spreading": "off",
     "react/jsx-uses-react": "off",
     "react/react-in-jsx-scope": "off",
-    "react/jsx-filename-extension": [
-      2,
-      { "extensions": [".test.js", ".spec.js", ".jsx"] }
+    "react/jsx-filename-extension": [2, { "extensions": [".tsx"] }],
+    "no-unused-vars": "off",
+    "@typescript-eslint/no-unused-vars": [
+      "warn",
+      { "ignoreRestSiblings": true }
+    ],
+    "no-shadow": "off",
+    "@typescript-eslint/no-shadow": "error",
+    "no-use-before-define": "off",
+    "@typescript-eslint/no-use-before-define": "error",
+    "import/no-unresolved": "off",
+    "import/prefer-default-export": "off",
+    "import/extensions": [
+      "error",
+      "ignorePackages",
+      { "js": "never", "jsx": "never", "ts": "never", "tsx": "never" }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "__tests__/**",
+        "**/*.spec.*",
+        "**/*.test.*",
+        "server/**",
+        "vite.config.ts",
+        "postcss.config.js"
+      ],
+      "rules": {
+        "import/no-extraneous-dependencies": "off"
+      }
+    },
+    {
+      "files": ["__tests__/**", "**/*.spec.*", "**/*.test.*"],
+      "env": {
+        "jest": true
+      }
+    }
+  ]
 }

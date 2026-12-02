@@ -1,9 +1,10 @@
-/* eslint-disable global-require */
-/* eslint-disable import/no-extraneous-dependencies */
-module.exports = {
+import postcssFlexbugsFixes from 'postcss-flexbugs-fixes';
+import postcssPresetEnv from 'postcss-preset-env';
+
+export default {
   plugins: [
-    require('postcss-flexbugs-fixes'),
-    require('postcss-preset-env')({
+    postcssFlexbugsFixes,
+    postcssPresetEnv({
       autoprefixer: {
         flexbox: 'no-2009',
       },
