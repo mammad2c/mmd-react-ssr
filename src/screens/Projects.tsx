@@ -1,6 +1,15 @@
 import axios from 'axios';
+import type { PageComponent } from '../types';
 
-const Projects = ({ initialData }) => {
+interface User {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  website: string;
+}
+
+const Projects: PageComponent<User[]> = ({ initialData }) => {
   if (!initialData) {
     return null;
   }
@@ -24,8 +33,10 @@ const Projects = ({ initialData }) => {
   );
 };
 
-Projects.getInitialData = async ({ match, req, res, history, location }) => {
-  const api = await axios.get('https://jsonplaceholder.typicode.com/users');
+Projects.getInitialData = async () => {
+  const api = await axios.get<User[]>(
+    'https://jsonplaceholder.typicode.com/users'
+  );
 
   return api.data;
 };

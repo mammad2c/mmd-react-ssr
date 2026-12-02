@@ -1,10 +1,17 @@
 import React from 'react';
 import { Switch, Route, NavLink } from 'react-router-dom';
+import type { AppRoute } from './types';
 
 // base SASS file
 import './styles/App.scss';
 
-const App = ({ routes, initialData, resetInitialData }) => (
+interface AppProps {
+  routes: AppRoute[];
+  initialData?: unknown[] | null;
+  resetInitialData?: () => void;
+}
+
+const App = ({ routes, initialData, resetInitialData }: AppProps) => (
   <div>
     <header className="site-header">
       <NavLink to="/" exact>

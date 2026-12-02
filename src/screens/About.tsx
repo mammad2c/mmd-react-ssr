@@ -1,6 +1,13 @@
 import axios from 'axios';
+import type { PageComponent } from '../types';
 
-const About = ({ match, req, res, history, location, initialData }) => {
+interface Post {
+  id: number;
+  title: string;
+  body: string;
+}
+
+const About: PageComponent<Post[]> = ({ initialData }) => {
   if (!initialData) {
     return null;
   }
@@ -19,8 +26,10 @@ const About = ({ match, req, res, history, location, initialData }) => {
   );
 };
 
-About.getInitialData = async ({ match, req, res, history, location }) => {
-  const api = await axios.get('https://jsonplaceholder.typicode.com/posts');
+About.getInitialData = async () => {
+  const api = await axios.get<Post[]>(
+    'https://jsonplaceholder.typicode.com/posts'
+  );
 
   return api.data;
 };
